@@ -1,0 +1,68 @@
+// prisma/schema.prisma
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Shop {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users      User[]
+  products   Product[]
+  inventory  InventoryItem[]
+}
+
+model User {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  email     String   @unique
+  password  String
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Tenant ID for User - linking to Shop
+  shopId    String @db.ObjectId
+  shop      Shop   @relation(fields: [shopId], references: [id])
+}
+
+model Product {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  description String?
+  price     Float
+    image       String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Tenant ID for Product - linking to Shop
+  shopId    String @db.ObjectId
+  shop      Shop   @relation(fields: [shopId], references: [id])
+
+  inventoryItems InventoryItem[]
+}
+
+model InventoryItem {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  quantity  Int      @default(0)
+  location  String? // e.g., "Warehouse A", "Shelf 3"
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Tenant ID for InventoryItem - linking to Shop
+  shopId    String @db.ObjectId
+  shop      Shop   @relation(fields: [shopId], references: [id])
+
+  // Link to Product
+  productId String @db.ObjectId
+  product   Product @relation(fields: [productId], references: [id])
+
+  @@unique([shopId, productId], name: "UniqueProductPerShop") // Ensure one inventory item per product per shop
+}
